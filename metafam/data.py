@@ -14,11 +14,6 @@ from pathlib import Path
 
 import pandas as pd
 
-DATASET_URL = (
-    "https://iiithydresearch-my.sharepoint.com/:f:/g/personal/sumit_k_research_iiit_ac_in/"
-    "IgAuiwJAAkNxS7ZKZJN5UQRUAQyEpKvPD-WrcESqRgX1IXg?e=h6LSZO"
-)
-
 # Relations where the head is the parent / the child of the tail.
 PARENT_RELATIONS = {"motherOf", "fatherOf"}
 CHILD_RELATIONS = {"sonOf", "daughterOf"}
@@ -88,8 +83,7 @@ def load_triples(path: str | Path) -> pd.DataFrame:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} not found. Download train.txt / test.txt from\n  {DATASET_URL}\n"
-            f"and place them in {path.parent}."
+            f"{path} not found."
         )
     rows = []
     with path.open(encoding="utf-8") as fh:
