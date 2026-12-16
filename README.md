@@ -2,7 +2,7 @@
 
 Code for all four tasks in *Precog Task Document 2026.pdf*: EDA, family clusters, rule mining and link prediction.
 
-## Setup (conda env `college-python-3.11`)
+## Setup 
 
 The easy way is `run_all.sh`. It activates the conda env by itself:
 
