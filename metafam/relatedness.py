@@ -21,6 +21,7 @@ Kinship-Community Relatedness (KCR) combines three signals:
 
     KCR(a, b) = r(a, b) + lambda * r_aff(a, b) + gamma * [community(a) == community(b)]
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -29,8 +30,13 @@ import networkx as nx
 
 
 class Relatedness:
-    def __init__(self, dag: nx.DiGraph, community: dict[str, int] | None = None,
-                 lam: float = 0.5, gamma: float = 0.05):
+    def __init__(
+        self,
+        dag: nx.DiGraph,
+        community: dict[str, int] | None = None,
+        lam: float = 0.5,
+        gamma: float = 0.05,
+    ):
         self.dag = dag
         self.community = community or {}
         self.lam, self.gamma = lam, gamma
@@ -62,8 +68,11 @@ class Relatedness:
         if not common:
             return 0.0
         # lowest common ancestors: no descendant of theirs is also a common ancestor
-        lowest = [c for c in common
-                  if not any(child in common for child in self.dag.successors(c))]
+        lowest = [
+            c
+            for c in common
+            if not any(child in common for child in self.dag.successors(c))
+        ]
         return sum(0.5 ** (da[c] + db[c]) for c in lowest)
 
     def affinal(self, a: str, b: str) -> float:
@@ -75,11 +84,21 @@ class Relatedness:
 
     def score(self, a: str, b: str) -> dict[str, float]:
         r = self.coefficient(a, b)
-        aff = self.affinal(a, b) if r == 0 else 0.0  # in-law term only for non-blood relatives
-        same = float(a in self.community and self.community.get(a) == self.community.get(b))
-        return {"consanguinity": r, "affinal": aff, "same_community": same,
-                "kcr": r + self.lam * aff + self.gamma * same}
+        aff = (
+            self.affinal(a, b) if r == 0 else 0.0
+        )  # in-law term only for non-blood relatives
+        same = float(
+            a in self.community and self.community.get(a) == self.community.get(b)
+        )
+        return {
+            "consanguinity": r,
+            "affinal": aff,
+            "same_community": same,
+            "kcr": r + self.lam * aff + self.gamma * same,
+        }
 
-    def closest_relatives(self, person: str, candidates, k: int = 10) -> list[tuple[str, float]]:
+    def closest_relatives(
+        self, person: str, candidates, k: int = 10
+    ) -> list[tuple[str, float]]:
         scored = [(c, self.score(person, c)["kcr"]) for c in candidates if c != person]
         return sorted(scored, key=lambda x: -x[1])[:k]

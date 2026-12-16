@@ -15,6 +15,7 @@ Metrics (Galárraga et al., AMIE 2013), counted on distinct (X, Z) pairs:
                    (partial-completeness assumption: missing facts are unknown, not false)
 * head_coverage    support / #facts of the head relation
 """
+
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -37,9 +38,9 @@ def _inverse(rel: str) -> str:
 
 @dataclass
 class Rule:
-    body: tuple[str, ...]          # path of (possibly inverted) relations from X to Z
+    body: tuple[str, ...]  # path of (possibly inverted) relations from X to Z
     head: str
-    gender: str | None = None      # optional unary constraint on X
+    gender: str | None = None  # optional unary constraint on X
     support: int = 0
     body_size: int = 0
     pca_body_size: int = 0
@@ -88,11 +89,19 @@ class Rule:
         return " ∧ ".join(atoms) + f"  ⇒  {self.head}(X,Z)"
 
     def as_row(self) -> dict:
-        return {"rule": str(self), "kind": self.kind, "length": len(self.body), "head": self.head,
-                "support": self.support, "body_size": self.body_size,
-                "confidence": round(self.confidence, 4), "pca_confidence": round(self.pca_confidence, 4),
-                "head_coverage": round(self.head_coverage, 4), "gendered": bool(self.gender),
-                "uses_head_relation": self.uses_head_relation}
+        return {
+            "rule": str(self),
+            "kind": self.kind,
+            "length": len(self.body),
+            "head": self.head,
+            "support": self.support,
+            "body_size": self.body_size,
+            "confidence": round(self.confidence, 4),
+            "pca_confidence": round(self.pca_confidence, 4),
+            "head_coverage": round(self.head_coverage, 4),
+            "gendered": bool(self.gender),
+            "uses_head_relation": self.uses_head_relation,
+        }
 
 
 class RuleMiner:
@@ -116,7 +125,9 @@ class RuleMiner:
         self.ext_relations = self.relations + [r + INV for r in self.relations]
 
     # ------------------------------------------------------------------ grounding
-    def body_pairs(self, body: tuple[str, ...], gender: str | None = None) -> set[tuple[str, str]]:
+    def body_pairs(
+        self, body: tuple[str, ...], gender: str | None = None
+    ) -> set[tuple[str, str]]:
         """All (X, Z) pairs (X != Z) connected by the body path."""
         if len(body) >= 3:
             return self._body_pairs_simple_paths(body, gender)
@@ -149,7 +160,9 @@ class RuleMiner:
             paths = [(x,)]
             for r in body:
                 step = self.adj[r]
-                paths = [p + (y,) for p in paths for y in step.get(p[-1], ()) if y not in p]
+                paths = [
+                    p + (y,) for p in paths for y in step.get(p[-1], ()) if y not in p
+                ]
                 if not paths:
                     break
             pairs.update((x, p[-1]) for p in paths)
@@ -163,7 +176,12 @@ class RuleMiner:
                 continue
             paths = [[x]]
             for r in rule.body:
-                paths = [p + [y] for p in paths for y in sorted(self.adj[r].get(p[-1], ())) if y not in p]
+                paths = [
+                    p + [y]
+                    for p in paths
+                    for y in sorted(self.adj[r].get(p[-1], ()))
+                    if y not in p
+                ]
             for p in paths:
                 if rule.head in self.pair_rels.get((x, p[-1]), ()):
                     atoms = []
@@ -171,18 +189,29 @@ class RuleMiner:
                         name, inv = _base(r)
                         a, b = (p[i + 1], p[i]) if inv else (p[i], p[i + 1])
                         atoms.append(f"({a}, {name}, {b})")
-                    g = f" ∧ {x} is {'female' if rule.gender == 'F' else 'male'}" if rule.gender else ""
-                    out.append(" ∧ ".join(atoms) + g + f" ⇒ ({x}, {rule.head}, {p[-1]})")
+                    g = (
+                        f" ∧ {x} is {'female' if rule.gender == 'F' else 'male'}"
+                        if rule.gender
+                        else ""
+                    )
+                    out.append(
+                        " ∧ ".join(atoms) + g + f" ⇒ ({x}, {rule.head}, {p[-1]})"
+                    )
                     break
             if len(out) >= k:
                 break
         return out
 
     def counterexamples(self, rule: Rule, k: int = 2) -> list[str]:
-        bad = [(x, z) for x, z in sorted(self.body_pairs(rule.body, rule.gender))
-               if rule.head not in self.pair_rels.get((x, z), ())]
-        return [f"({x}, {rule.head}, {z}) missing; known: {sorted(self.pair_rels.get((x, z), [])) or '-'}"
-                for x, z in bad[:k]]
+        bad = [
+            (x, z)
+            for x, z in sorted(self.body_pairs(rule.body, rule.gender))
+            if rule.head not in self.pair_rels.get((x, z), ())
+        ]
+        return [
+            f"({x}, {rule.head}, {z}) missing; known: {sorted(self.pair_rels.get((x, z), [])) or '-'}"
+            for x, z in bad[:k]
+        ]
 
     # ------------------------------------------------------------------ scoring / mining
     def _score_body(self, body, gender=None, pairs=None) -> list[Rule]:
@@ -200,30 +229,59 @@ class RuleMiner:
         rules = []
         for head, s in support.items():
             pca = sum(c for x, c in x_count.items() if x in self.heads_of[head])
-            rules.append(Rule(body=tuple(body), head=head, gender=gender, support=s, body_size=len(pairs),
-                              pca_body_size=pca, head_size=self.rel_size[head]))
+            rules.append(
+                Rule(
+                    body=tuple(body),
+                    head=head,
+                    gender=gender,
+                    support=s,
+                    body_size=len(pairs),
+                    pca_body_size=pca,
+                    head_size=self.rel_size[head],
+                )
+            )
         return rules
 
-    def evaluate(self, body: tuple[str, ...], head: str, gender: str | None = None) -> Rule:
+    def evaluate(
+        self, body: tuple[str, ...], head: str, gender: str | None = None
+    ) -> Rule:
         """Score one hypothesised rule (zero support if it never fires)."""
         body = tuple(body)
         for rule in self._score_body(body, gender):
             if rule.head == head:
                 return rule
-        return Rule(body=body, head=head, gender=gender, body_size=len(self.body_pairs(body, gender)),
-                    head_size=self.rel_size[head])
+        return Rule(
+            body=body,
+            head=head,
+            gender=gender,
+            body_size=len(self.body_pairs(body, gender)),
+            head_size=self.rel_size[head],
+        )
 
-    def mine(self, max_len: int = 2, len3_relations: list[str] | None = None, min_support: int = 5,
-             min_conf: float = 0.1, gendered: bool = True) -> list[Rule]:
+    def mine(
+        self,
+        max_len: int = 2,
+        len3_relations: list[str] | None = None,
+        min_support: int = 5,
+        min_conf: float = 0.1,
+        gendered: bool = True,
+    ) -> list[Rule]:
         rules: list[Rule] = []
         bodies = [(r,) for r in self.ext_relations]
         if max_len >= 2:
-            bodies += [b for b in product(self.ext_relations, repeat=2) if b[1] != _inverse(b[0])]
+            bodies += [
+                b
+                for b in product(self.ext_relations, repeat=2)
+                if b[1] != _inverse(b[0])
+            ]
         if max_len >= 3:
             rels3 = len3_relations or self.relations
             ext3 = rels3 + [r + INV for r in rels3]
-            bodies += [b for b in product(ext3, repeat=3)
-                       if b[1] != _inverse(b[0]) and b[2] != _inverse(b[1])]
+            bodies += [
+                b
+                for b in product(ext3, repeat=3)
+                if b[1] != _inverse(b[0]) and b[2] != _inverse(b[1])
+            ]
         for body in bodies:
             pairs = self.body_pairs(body)
             if not pairs:
@@ -238,8 +296,9 @@ class RuleMiner:
                     g_pairs = {(x, z) for x, z in pairs if self.gender.get(x) == g}
                     for rule in self._score_body(body, g, pairs=g_pairs):
                         # keep gendered rules only when the gender constraint matters
-                        if (rule.support >= min_support
-                                and rule.confidence >= max(min_conf, plain_conf.get(rule.head, 0.0) + 0.1)):
+                        if rule.support >= min_support and rule.confidence >= max(
+                            min_conf, plain_conf.get(rule.head, 0.0) + 0.1
+                        ):
                             rules.append(rule)
         rules.sort(key=lambda r: (-r.confidence, -r.support))
         return rules

@@ -1,4 +1,5 @@
 """Shared plotting helpers (consistent style across tasks)."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,8 +11,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 import networkx as nx  # noqa: E402
 
 GENDER_COLORS = {"F": "#d6604d", "M": "#4393c3", "U": "#bababa"}
-plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False,
-                     "axes.titleweight": "bold", "font.size": 10})
+plt.rcParams.update(
+    {
+        "figure.dpi": 110,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.titleweight": "bold",
+        "font.size": 10,
+    }
+)
 
 
 def save(fig, path: Path) -> Path:
@@ -22,7 +30,9 @@ def save(fig, path: Path) -> Path:
     return path
 
 
-def generation_layout(nodes, generation: dict[str, int], dag: nx.DiGraph | None = None) -> dict:
+def generation_layout(
+    nodes, generation: dict[str, int], dag: nx.DiGraph | None = None
+) -> dict:
     """Place people in rows by generation; order each row so children sit under parents."""
     rows: dict[int, list[str]] = {}
     for n in nodes:
@@ -56,20 +66,51 @@ def generation_layout(nodes, generation: dict[str, int], dag: nx.DiGraph | None 
     return pos
 
 
-def draw_family(ax, G: nx.Graph, dag: nx.DiGraph, generation: dict, gender: dict,
-                node_values: dict | None = None, node_colors: dict | None = None, title: str = ""):
+def draw_family(
+    ax,
+    G: nx.Graph,
+    dag: nx.DiGraph,
+    generation: dict,
+    gender: dict,
+    node_values: dict | None = None,
+    node_colors: dict | None = None,
+    title: str = "",
+):
     """Hierarchical family drawing: parent edges solid, other kinship edges faint."""
     nodes = list(G.nodes)
     pos = generation_layout(nodes, generation, dag)
-    other = [(u, v) for u, v in G.edges if not (dag.has_edge(u, v) or dag.has_edge(v, u))]
+    other = [
+        (u, v) for u, v in G.edges if not (dag.has_edge(u, v) or dag.has_edge(v, u))
+    ]
     parent = [(u, v) for u, v in dag.edges if u in G and v in G]
-    nx.draw_networkx_edges(G, pos, edgelist=other, ax=ax, alpha=0.06, edge_color="#555555")
-    nx.draw_networkx_edges(dag.subgraph(nodes), pos, edgelist=parent, ax=ax, edge_color="#333333",
-                           width=1.3, arrows=True, arrowsize=8)
-    colors = [node_colors[n] if node_colors else GENDER_COLORS.get(gender.get(n, "U")) for n in nodes]
+    nx.draw_networkx_edges(
+        G, pos, edgelist=other, ax=ax, alpha=0.06, edge_color="#555555"
+    )
+    nx.draw_networkx_edges(
+        dag.subgraph(nodes),
+        pos,
+        edgelist=parent,
+        ax=ax,
+        edge_color="#333333",
+        width=1.3,
+        arrows=True,
+        arrowsize=8,
+    )
+    colors = [
+        node_colors[n] if node_colors else GENDER_COLORS.get(gender.get(n, "U"))
+        for n in nodes
+    ]
     sizes = [80 + 900 * node_values[n] for n in nodes] if node_values else 260
-    nx.draw_networkx_nodes(G, pos, nodelist=nodes, ax=ax, node_color=colors, node_size=sizes,
-                           edgecolors="white", linewidths=0.8)
+    nx.draw_networkx_nodes(
+        G,
+        pos,
+        nodelist=nodes,
+        ax=ax,
+        node_color=colors,
+        node_size=sizes,
+        edgecolors="white",
+        linewidths=0.8,
+    )
     nx.draw_networkx_labels(G, pos, labels={n: n for n in nodes}, ax=ax, font_size=6)
     gens = sorted({generation[n] for n in nodes})
     ax.set_yticks([-g for g in gens], [f"Gen {g}" for g in gens])

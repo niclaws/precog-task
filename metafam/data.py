@@ -4,6 +4,7 @@ A triple ``(h, r, t)`` such as ``olivia0 daughterOf katharina1`` reads as
 "h is the r of t". Relation names are gendered with respect to the *head*
 (``sisterOf`` -> head is female), which lets us infer everyone's gender.
 """
+
 from __future__ import annotations
 
 import re
@@ -22,7 +23,16 @@ DATASET_URL = (
 PARENT_RELATIONS = {"motherOf", "fatherOf"}
 CHILD_RELATIONS = {"sonOf", "daughterOf"}
 
-_FEMALE_WORDS = ("mother", "daughter", "sister", "aunt", "niece", "girl", "wife", "woman")
+_FEMALE_WORDS = (
+    "mother",
+    "daughter",
+    "sister",
+    "aunt",
+    "niece",
+    "girl",
+    "wife",
+    "woman",
+)
 _MALE_WORDS = ("father", "son", "brother", "uncle", "nephew", "boy", "husband", "man")
 
 
@@ -50,10 +60,15 @@ def relation_generation_offset(relation: str) -> int | None:
     joined = "".join(words)
     n_great = joined.count("great")
     has_grand = "grand" in joined
-    core = joined.replace("great", "").replace("grand", "").replace("second", "").replace("third", "")
+    core = (
+        joined.replace("great", "")
+        .replace("grand", "")
+        .replace("second", "")
+        .replace("third", "")
+    )
     for prefix in ("girl", "boy"):
         if core.startswith(prefix):
-            core = core[len(prefix):]
+            core = core[len(prefix) :]
     up = {"mother": 1, "father": 1, "parent": 1, "aunt": 1, "uncle": 1}
     down = {"son": -1, "daughter": -1, "child": -1, "niece": -1, "nephew": -1}
     same = {"sister", "brother", "sibling", "cousin", "wife", "husband", "spouse"}
@@ -83,7 +98,9 @@ def load_triples(path: str | Path) -> pd.DataFrame:
             if not parts:
                 continue
             if len(parts) != 3:
-                raise ValueError(f"{path}:{lineno}: expected 3 fields, got {len(parts)}: {line!r}")
+                raise ValueError(
+                    f"{path}:{lineno}: expected 3 fields, got {len(parts)}: {line!r}"
+                )
             rows.append(parts)
     return pd.DataFrame(rows, columns=["head", "relation", "tail"])
 

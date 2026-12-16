@@ -1,4 +1,5 @@
 """Shared CLI plumbing for the task scripts."""
+
 from __future__ import annotations
 
 import argparse
@@ -17,7 +18,11 @@ for _stream in (sys.stdout, sys.stderr):
 
 def parser(description: str) -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=description)
-    ap.add_argument("--data-dir", default=str(ROOT / "data"), help="folder with train.txt / test.txt")
+    ap.add_argument(
+        "--data-dir",
+        default=str(ROOT / "data"),
+        help="folder with train.txt / test.txt",
+    )
     ap.add_argument("--out", default=str(ROOT / "outputs"), help="output root folder")
     ap.add_argument("--seed", type=int, default=42)
     return ap

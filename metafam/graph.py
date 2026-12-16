@@ -1,4 +1,5 @@
 """Graph views of the KG and genealogical structure (generations, families)."""
+
 from __future__ import annotations
 
 from collections import defaultdict, deque
