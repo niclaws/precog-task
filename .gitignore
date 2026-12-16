@@ -2,3 +2,5 @@
 .idea/
 data/
 dataset_format.txt
+report/
+outputs/
